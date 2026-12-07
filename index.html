@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563EB">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Telecomando del fisso</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<style>
+  :root {
+    --bg: #F3F4F6;
+    --card: #FFFFFF;
+    --border: #E4E6EA;
+    --text: #111827;
+    --muted: #6B7280;
+    --btn: #FFFFFF;
+    --accent: #2563EB;
+    --notice: #EAF1FE;
+    --green: #16A34A;
+    --luna: #6366F1;
+    --gray: #9CA3AF;
+    --yellow: #FEF6E4;
+    --danger: #DC2626;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1C1C1F;
+      --card: #26262B;
+      --border: #36363D;
+      --text: #F4F4F5;
+      --muted: #A1A1AA;
+      --btn: #2F2F35;
+      --accent: #3B82F6;
+      --notice: #1E2A3D;
+      --green: #22C55E;
+      --luna: #818CF8;
+      --gray: #71717A;
+      --yellow: #3A3220;
+      --danger: #F87171;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100dvh;
+  }
+  .wrap {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: calc(18px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+  }
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .sub {
+    margin: 2px 0 16px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 18px;
+    box-shadow: var(--shadow);
+  }
+  .status-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .dot-wrap {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    display: grid;
+    place-items: center;
+  }
+  .halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    opacity: 0.18;
+    background: var(--gray);
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--gray);
+    position: relative;
+  }
+  .status-title {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .status-since {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .notice {
+    margin-top: 12px;
+    border-radius: 12px;
+    padding: 13px 14px;
+    background: var(--notice);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .notice.warn { background: var(--yellow); }
+  .progress {
+    margin-top: 10px;
+    height: 3px;
+    border-radius: 99px;
+    overflow: hidden;
+    background: rgba(127, 127, 127, 0.16);
+  }
+  .progress-bar {
+    height: 100%;
+    width: 42%;
+    background: var(--accent);
+    border-radius: 99px;
+    animation: slide 1.15s ease-in-out infinite;
+  }
+  @keyframes slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+  }
+  .mt-16 { margin-top: 16px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-10 { margin-top: 10px; }
+  button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--btn);
+    color: var(--text);
+    border-radius: 12px;
+    min-height: 48px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform 0.08s ease, opacity 0.12s ease;
+  }
+  button:active:not(:disabled) { transform: scale(0.98); opacity: 0.82; }
+  button:disabled { opacity: 0.38; cursor: default; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+  button.danger { color: var(--danger); }
+  button.sm { min-height: 44px; font-size: 13.5px; }
+  button.xs { min-height: 40px; font-size: 13.5px; }
+  .section-label {
+    margin: 18px 0 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+  }
+  .install-banner {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .install-banner button {
+    width: auto;
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 13px;
+    flex: 0 0 auto;
+  }
+  .setup-card { margin-top: 16px; }
+  .setup-card p {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  input[type="text"] {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .footer {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: var(--muted);
+    text-decoration: underline;
+    min-height: auto;
+    width: auto;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 4px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Telecomando del fisso</h1>
+  <div class="sub">Il PC di casa</div>
+
+  <div id="setupCard" class="card setup-card hidden">
+    <p>Incolla il link ricevuto su Telegram (oppure il codice segreto della bacheca) per collegare questo telefono al fisso.</p>
+    <input id="codeInput" type="text" placeholder="Incolla link o codice..." autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button id="saveCodeBtn" class="primary">Salva e collega</button>
+    <div id="setupErr" class="sub hidden" style="color: var(--danger); margin: 8px 0 0;"></div>
+  </div>
+
+  <div id="mainApp" class="hidden">
+    <div class="card">
+      <div class="status-row">
+        <div class="dot-wrap">
+          <div id="halo" class="halo"></div>
+          <div id="dot" class="dot"></div>
+        </div>
+        <div>
+          <div id="statoText" class="status-title">Stato sconosciuto</div>
+          <div id="daText" class="status-since">Sto chiedendo al telefono di casa...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="avvisoBox" class="notice hidden">
+      <div id="avvisoTesto"></div>
+      <div id="attesaBar" class="progress hidden"><div class="progress-bar"></div></div>
+      <div id="confermaRow" class="row mt-12 hidden">
+        <button id="siBtn" class="primary xs">Sospendi lo stesso</button>
+        <button id="noBtn" class="xs">Lascia acceso</button>
+      </div>
+    </div>
+
+    <div class="row mt-16">
+      <button id="accendiBtn" class="primary">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+        <span>Accendi</span>
+      </button>
+      <button id="sospendiBtn">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span>Sospendi</span>
+      </button>
+    </div>
+
+    <button id="spegniBtn" class="danger sm mt-10">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+      <span>Spegni il fisso</span>
+    </button>
+
+    <div id="statoMonitorLabel" class="section-label">Monitor del fisso</div>
+    <div class="row">
+      <button id="accMonBtn" class="sm">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <span>Accendi monitor</span>
+      </button>
+      <button id="speMonBtn" class="sm">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M2 3l20 14"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <span>Spegni monitor</span>
+      </button>
+    </div>
+
+    <button id="parsecBtn" class="xs mt-10">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+      <span>Apri / riavvia Parsec</span>
+    </button>
+
+    <div id="installBanner" class="install-banner hidden">
+      <span>Aggiungi il telecomando alla schermata Home come app.</span>
+      <button id="installBtn" class="primary">Installa</button>
+    </div>
+
+    <div class="footer">
+      <div id="piedeText"></div>
+      <button id="resetCodeBtn" class="link-btn">Cambia codice</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const NTFY = 'https://ntfy.sh/';
+  const STORAGE_KEY = 'tc_arg';
+  const CODE_RE = /([a-z0-9]+-[a-f0-9]{24})/i;
+
+  const $ = (id) => document.getElementById(id);
+  const setupCard = $('setupCard');
+  const mainApp = $('mainApp');
+  const codeInput = $('codeInput');
+  const saveCodeBtn = $('saveCodeBtn');
+  const setupErr = $('setupErr');
+  const installBanner = $('installBanner');
+  const installBtn = $('installBtn');
+
+  let arg = '';
+  let since = '12h';
+  let seen = new Set();
+  let es = null;
+  let pollTimer = null;
+  let tickTimer = null;
+  let deferredPrompt = null;
+  let polling = false;
+  let netErr = '';
+  let netRead = false;
+
+  const S = {
+    pc: null, pcDa: 0, pcVisto: 0,
+    accendi: null, sospendi: null, spegni: null,
+    ultimoOff: null,
+    mon: null, monVisto: 0, monitor: null, monChiesto: false,
+    parsec: null
+  };
+
+  function nowSec() { return Math.floor(Date.now() / 1000); }
+  function randId() {
+    const b = new Uint8Array(4);
+    crypto.getRandomValues(b);
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  function extractCode(raw) {
+    const m = String(raw || '').trim().match(CODE_RE);
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  function loadCode() {
+    const fromHash = extractCode(location.hash);
+    if (fromHash) {
+      localStorage.setItem(STORAGE_KEY, fromHash);
+      try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+      return fromHash;
+    }
+    return extractCode(localStorage.getItem(STORAGE_KEY));
+  }
+
+  function formatDuration(sec) {
+    if (sec < 60) return 'meno di un minuto';
+    const min = Math.floor(sec / 60);
+    if (min < 60) return min === 1 ? '1 minuto' : `${min} minuti`;
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    if (h < 24) {
+      let t = h === 1 ? '1 ora' : `${h} ore`;
+      if (m) t += ` e ${m} min`;
+      return t;
+    }
+    const g = Math.floor(h / 24);
+    return g === 1 ? '1 giorno' : `${g} giorni`;
+  }
+
+  function formatWhen(sec) {
+    const d = new Date(sec * 1000);
+    const today = new Date();
+    const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const tDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    const hhmm = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    if (dDay === tDay) return `dalle ${hhmm}`;
+    if (dDay === tDay - 86400000) return `da ieri alle ${hhmm}`;
+    const ddmm = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return `dal ${ddmm} alle ${hhmm}`;
+  }
+
+  function formatHHMM(sec) {
+    return new Date(sec * 1000).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function isUnknown() {
+    return !S.pc || (nowSec() - S.pcVisto > 40 * 60);
+  }
+
+  function markSeen(id) {
+    if (!id) return true;
+    if (seen.has(id)) return false;
+    if (seen.size > 500) seen.clear();
+    seen.add(id);
+    return true;
+  }
+
+  function handleMessage(m) {
+    if (!m || m.event !== 'message') return;
+    const ora = Number(m.time) || 0;
+    if (ora > 0 && (!since || /^\d+$/.test(since) === false || ora > Number(since))) {
+      since = String(ora);
+    }
+    if (!markSeen(m.id)) return;
+    const topic = String(m.topic || '');
+    const testo = String(m.message || '').trim();
+
+    if (topic === `${arg}-pc`) {
+      const mm = testo.match(/^(acceso|sospeso) (\d+)$/);
+      if (mm && ora >= S.pcVisto) {
+        S.pc = mm[1];
+        S.pcDa = Number(mm[2]);
+        S.pcVisto = ora;
+        if (S.pc === 'acceso') S.ultimoOff = null;
+      }
+      return;
+    }
+    if (topic !== `${arg}-stato`) return;
+
+    const A = S.accendi;
+    if (A && !A.fine && ora >= A.inizio - 5) {
+      if (testo === 'ricevuto') A.ricevuto = true;
+      else if (testo === 'acceso') {
+        S.pc = 'acceso';
+        if (S.pcVisto < ora) { S.pcDa = ora; S.pcVisto = ora; S.ultimoOff = null; }
+      } else if (testo === 'non-risponde') {
+        A.fine = true;
+        A.esito = 'Il telefono di casa ha provato 3 volte, ma il fisso non si accende. Forse è spento del tutto o senza rete.';
+      }
+    }
+
+    const Z = S.sospendi;
+    if (Z && !Z.fine) {
+      const zm = testo.match(/^sospendi (\w+) (.+)$/);
+      if (zm && zm[1] === Z.id) Z.risposta = zm[2];
+    }
+
+    const Poff = S.spegni;
+    if (Poff && !Poff.fine && !Poff.confermaLocale) {
+      const pm = testo.match(/^spegni (\w+) (.+)$/);
+      if (pm && pm[1] === Poff.id) Poff.risposta = pm[2];
+    }
+
+    let mm = testo.match(/^monitor-stato (acceso|spento)$/);
+    if (mm && ora >= S.monVisto) {
+      S.mon = mm[1];
+      S.monVisto = ora;
+      return;
+    }
+    mm = testo.match(/^monitor (\w+) (.+)$/);
+    if (mm) {
+      const mid = mm[1], mrisp = mm[2];
+      if ((mrisp === 'acceso' || mrisp === 'spento') && ora >= S.monVisto) {
+        S.mon = mrisp;
+        S.monVisto = ora;
+      }
+      if (S.monitor && !S.monitor.fine && mid === S.monitor.id) S.monitor.risposta = mrisp;
+      return;
+    }
+    mm = testo.match(/^parsec (\w+) (.+)$/);
+    if (mm && S.parsec && !S.parsec.fine && mm[1] === S.parsec.id) {
+      S.parsec.risposta = mm[2];
+    }
+  }
+
+  async function sendCmd(topic, testo, onFail) {
+    try {
+      const res = await fetch(`${NTFY}${topic}`, { method: 'POST', body: testo });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setTimeout(pollNow, 350);
+    } catch {
+      onFail();
+      render();
+    }
+  }
+
+  async function pollNow() {
+    if (!arg || polling) return;
+    polling = true;
+    try {
+      const res = await fetch(`${NTFY}${arg}-pc,${arg}-stato/json?poll=1&since=${encodeURIComponent(since)}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const txt = await res.text();
+      for (const line of txt.split('\n')) {
+        if (!line.trim()) continue;
+        try { handleMessage(JSON.parse(line)); } catch {}
+      }
+      netErr = '';
+      netRead = true;
+    } catch (e) {
+      netErr = e && e.message ? e.message : 'errore';
+    } finally {
+      polling = false;
+      render();
+    }
+  }
+
+  function scheduleNextPoll(fast) {
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+      await pollNow();
+      scheduleNextPoll(isBusy());
+    }, fast ? 3000 : 30000);
+  }
+
+  function startStream() {
+    if (!arg) return;
+    if (es) { try { es.close(); } catch {} es = null; }
+    es = new EventSource(`${NTFY}${arg}-pc,${arg}-stato/sse?since=1m`);
+    es.onopen = () => { netErr = ''; netRead = true; render(); };
+    es.onmessage = (ev) => {
+      netErr = ''; netRead = true;
+      try { handleMessage(JSON.parse(ev.data)); } catch {}
+      render();
+    };
+    es.onerror = () => {
+      if (es && es.readyState === EventSource.CLOSED) {
+        setTimeout(() => { if (document.visibilityState !== 'hidden') startStream(); }, 4000);
+      }
+    };
+  }
+
+  function isBusy() {
+    return Boolean(
+      (S.accendi && !S.accendi.fine) ||
+      (S.sospendi && !S.sospendi.fine) ||
+      (S.spegni && !S.spegni.fine) ||
+      (S.monitor && !S.monitor.fine) ||
+      (S.parsec && !S.parsec.fine)
+    );
+  }
+
+  function render() {
+    if (!arg) return;
+    const ora = nowSec();
+    const ignoto = isUnknown();
+
+    const A = S.accendi;
+    if (A && !A.fine) {
+      if (!ignoto && S.pc === 'acceso' && S.pcVisto >= A.inizio - 5) {
+        A.fine = true;
+        A.esito = '✔ Il fisso è acceso: puoi collegarti (Claude, Parsec, Antigravity).';
+      } else if (ora - A.inizio > 600) {
+        A.fine = true;
+        A.esito = 'Nessuna risposta dopo 10 minuti. Prova a scrivere /live su Telegram.';
+      }
+    }
+
+    const Z = S.sospendi;
+    if (Z && !Z.fine) {
+      const risp = String(Z.risposta || '');
+      if (!ignoto && S.pc === 'sospeso' && S.pcVisto >= Z.inizio - 5) {
+        Z.fine = true; S.ultimoOff = 'sospeso';
+        Z.esito = 'Il fisso dorme. Per riaccenderlo premi Accendi.';
+      } else if (risp.startsWith('occupato ')) {
+        Z.conferma = risp.slice(9);
+      } else if (risp === 'vecchio') {
+        Z.fine = true; Z.esito = "Il fisso ha visto la richiesta troppo tardi e l'ha ignorata. Riprova.";
+      } else if ((risp === 'ok' || risp === 'ciclo') && (ora - Z.inizio > 240)) {
+        Z.fine = true;
+        Z.esito = 'Il fisso non si è ancora sospeso. Se qualcuno lo usa (anche da Parsec), la richiesta si annulla da sola.';
+      } else if (!risp && (ora - Z.inizio > 90)) {
+        Z.fine = true;
+        Z.esito = 'Il fisso non ha risposto. Forse dorme già, oppure il suo ascoltatore è fermo (prova /sospendi su Telegram).';
+      }
+    }
+
+    const Poff = S.spegni;
+    if (Poff && !Poff.fine && !Poff.confermaLocale) {
+      const prisp2 = String(Poff.risposta || '');
+      if (!ignoto && S.pc === 'sospeso' && S.pcVisto >= Poff.inizio - 5) {
+        Poff.fine = true; S.ultimoOff = 'spento';
+        Poff.esito = 'Il fisso si è spento. Per riaccenderlo premi Accendi.';
+      } else if (prisp2.startsWith('occupato ')) {
+        Poff.conferma = prisp2.slice(9);
+      } else if (prisp2 === 'vecchio') {
+        Poff.fine = true; Poff.esito = "Il fisso ha visto la richiesta troppo tardi e l'ha ignorata. Riprova.";
+      } else if ((prisp2 === 'ok' || prisp2 === 'ciclo') && (ora - Poff.inizio > 240)) {
+        Poff.fine = true;
+        Poff.esito = 'Il fisso non si è ancora spento. Se qualcuno lo usa (anche da Parsec), la richiesta si annulla da sola.';
+      } else if (!prisp2 && (ora - Poff.inizio > 90)) {
+        Poff.fine = true;
+        Poff.esito = 'Il fisso non ha risposto. Forse è già spento o dorme, oppure il suo ascoltatore è fermo.';
+      }
+    }
+
+    if (S.pc === 'sospeso') { S.mon = null; S.monChiesto = false; }
+
+    const M = S.monitor;
+    if (M && !M.fine) {
+      const mrisp = String(M.risposta || '');
+      if (mrisp === 'spento') { M.fine = true; M.esito = 'Monitor spento: puoi lavorare su Parsec al buio.'; }
+      else if (mrisp === 'acceso') { M.fine = true; M.esito = 'Monitor acceso.'; }
+      else if (mrisp === 'vecchio') { M.fine = true; M.esito = 'Richiesta scaduta: riprova.'; }
+      else if (mrisp.startsWith('errore')) { M.fine = true; M.esito = `Non sono riuscito a cambiare lo stato del monitor (${mrisp}).`; }
+      else if (ora - M.inizio > 30) { M.fine = true; M.esito = 'Il fisso non ha risposto al comando monitor. Riprova tra qualche secondo.'; }
+    }
+
+    const K = S.parsec;
+    if (K && !K.fine) {
+      const prisp = String(K.risposta || '');
+      if (prisp === 'riavviato') { K.fine = true; K.esito = 'Parsec riavviato sul fisso: tra 2-3 secondi lo vedi online (aggiorna Parsec).'; }
+      else if (prisp === 'aperto') { K.fine = true; K.esito = 'Parsec aperto sul fisso: tra pochi secondi lo vedi online.'; }
+      else if (prisp === 'gia-connesso') { K.fine = true; K.esito = 'Risulti già collegato su Parsec in questo momento.'; }
+      else if (prisp === 'serve-permesso') { K.fine = true; K.esito = "Parsec è già aperto sul fisso. Per riavviarlo da qui lancia una volta 'Attiva Parsec veloce al risveglio.cmd' sul fisso."; }
+      else if (prisp === 'vecchio') { K.fine = true; K.esito = 'Richiesta scaduta: riprova.'; }
+      else if (prisp.startsWith('errore')) { K.fine = true; K.esito = `Non sono riuscito a riavviare Parsec (${prisp}).`; }
+      else if (ora - K.inizio > 30) { K.fine = true; K.esito = 'Il fisso non ha risposto. Riprova tra qualche secondo.'; }
+    }
+
+    let col = 'var(--gray)';
+    if (ignoto) {
+      $('statoText').textContent = 'Stato sconosciuto';
+      if (!netRead) {
+        $('daText').textContent = netErr ? 'Non riesco a collegarmi: controlla internet.' : 'Sto chiedendo al telefono di casa...';
+      } else if (S.pc) {
+        $('daText').textContent = `Il telefono di casa non dà notizie da ${formatDuration(ora - S.pcVisto)}. Forse Termux è chiuso: aprilo sul telefono.`;
+      } else {
+        $('daText').textContent = 'Il telefono di casa non ha ancora mandato notizie. Se non arrivano, apri Termux sul telefono.';
+      }
+    } else if (S.pc === 'acceso') {
+      $('statoText').textContent = 'Acceso';
+      col = 'var(--green)';
+      $('daText').textContent = `Da ${formatDuration(ora - S.pcDa)}, ${formatWhen(S.pcDa)}`;
+    } else {
+      $('statoText').textContent = S.ultimoOff === 'spento' ? 'Spento' : (S.ultimoOff === 'sospeso' ? 'In sospensione' : 'Spento / sospeso');
+      col = 'var(--luna)';
+      $('daText').textContent = `Da ${formatDuration(ora - S.pcDa)}, ${formatWhen(S.pcDa)}`;
+    }
+    $('dot').style.background = col;
+    $('halo').style.background = col;
+
+    for (const o of [A, Z, Poff, M, K]) {
+      if (o && o.fine && !o.fineAlle) o.fineAlle = ora;
+    }
+    let testo = '';
+    let aspetta = false;
+    let conferma = false;
+    if (Poff && Poff.confermaLocale && !Poff.fine) {
+      testo = 'Vuoi spegnere completamente il fisso? Le app aperte verranno chiuse.';
+      conferma = true;
+      $('siBtn').textContent = 'Spegni davvero';
+      $('noBtn').textContent = 'Annulla';
+    } else if (Poff && Poff.conferma && !Poff.fine) {
+      testo = `${Poff.conferma} sta lavorando sul fisso in questo momento. Sei sicuro di voler spegnere completamente?`;
+      conferma = true;
+      $('siBtn').textContent = 'Spegni lo stesso';
+      $('noBtn').textContent = 'Lascia acceso';
+    } else if (Poff && !Poff.fine) {
+      aspetta = true;
+      testo = Poff.risposta === 'ok' ? 'Sto spegnendo il fisso...' :
+              (Poff.risposta === 'ciclo' ? 'Gustavo è a metà ciclo: il fisso si spegne appena finisce.' : 'Mando la richiesta al fisso...');
+    } else if (Z && Z.conferma && !Z.fine) {
+      testo = `${Z.conferma} sta lavorando sul fisso in questo momento. Sei sicuro di voler sospendere?`;
+      conferma = true;
+      $('siBtn').textContent = 'Sospendi lo stesso';
+      $('noBtn').textContent = 'Lascia acceso';
+    } else if (Z && !Z.fine) {
+      aspetta = true;
+      testo = Z.risposta === 'ok' ? 'Sto sospendendo il fisso...' :
+              (Z.risposta === 'ciclo' ? 'Gustavo è a metà ciclo: il fisso si sospende appena finisce.' : 'Mando la richiesta al fisso...');
+    } else if (A && !A.fine) {
+      aspetta = true;
+      testo = A.ricevuto ? 'Il telefono di casa ha ricevuto la richiesta: sto accendendo il fisso...' :
+              (ora - A.inizio > 90 ? 'Il telefono di casa non risponde. Apri Termux sul telefono, oppure scrivi /live su Telegram. (Continuo ad aspettare.)' :
+               'Richiesta inviata. Aspetto risposta dal telefono di casa...');
+    } else if (M && !M.fine) {
+      aspetta = true;
+      testo = M.azione === 'spegni' ? 'Spengo il monitor del fisso...' : 'Accendo il monitor del fisso...';
+    } else if (K && !K.fine) {
+      aspetta = true;
+      testo = 'Avvio o riavvio Parsec sul fisso...';
+    } else if (Poff && Poff.esito && ora - Poff.fineAlle < 120) testo = Poff.esito;
+    else if (Z && Z.esito && ora - Z.fineAlle < 120) testo = Z.esito;
+    else if (A && A.esito && ora - A.fineAlle < 120) testo = A.esito;
+    else if (M && M.esito && ora - M.fineAlle < 120) testo = M.esito;
+    else if (K && K.esito && ora - K.fineAlle < 120) testo = K.esito;
+
+    $('avvisoBox').classList.toggle('hidden', !testo);
+    $('avvisoBox').classList.toggle('warn', conferma);
+    $('avvisoTesto').textContent = testo;
+    $('attesaBar').classList.toggle('hidden', !aspetta);
+    $('confermaRow').classList.toggle('hidden', !conferma);
+
+    const occupato = isBusy();
+    const pcAcceso = !ignoto && S.pc === 'acceso';
+    if (pcAcceso && !S.mon && !S.monChiesto && !occupato) {
+      S.monChiesto = true;
+      const mid = randId();
+      sendCmd(`${arg}-comandi`, `monitor-stato ${mid}`, () => {});
+    }
+
+    $('accendiBtn').disabled = occupato || (!ignoto && S.pc === 'acceso');
+    $('sospendiBtn').disabled = occupato || (!ignoto && S.pc === 'sospeso');
+    $('spegniBtn').disabled = occupato || (!ignoto && S.pc === 'sospeso');
+    $('statoMonitorLabel').textContent = (pcAcceso && S.mon === 'spento') ? 'Monitor del fisso: spento' :
+                                         ((pcAcceso && S.mon === 'acceso') ? 'Monitor del fisso: acceso' : 'Monitor del fisso');
+    $('accMonBtn').disabled = occupato || !pcAcceso || S.mon === 'acceso';
+    $('speMonBtn').disabled = occupato || !pcAcceso || S.mon === 'spento';
+    $('parsecBtn').disabled = occupato || !pcAcceso;
+
+    if (netErr && netRead) $('piedeText').textContent = 'Connessione assente: riprovo da solo...';
+    else if (S.pcVisto) $('piedeText').textContent = `Ultima notizia dal telefono di casa: ${formatHHMM(S.pcVisto)}`;
+    else $('piedeText').textContent = '';
+  }
+
+  function startApp(code) {
+    arg = code;
+    setupCard.classList.add('hidden');
+    mainApp.classList.remove('hidden');
+    since = '12h';
+    seen.clear();
+    pollNow().then(() => scheduleNextPoll(isBusy()));
+    startStream();
+    if (!tickTimer) tickTimer = setInterval(render, 500);
+  }
+
+  $('accendiBtn').addEventListener('click', () => {
+    S.accendi = { inizio: nowSec(), ricevuto: false, fine: false };
+    S.sospendi = null; S.spegni = null;
+    render(); scheduleNextPoll(true);
+    sendCmd(arg, 'sveglia', () => {
+      if (S.accendi && !S.accendi.fine) {
+        S.accendi.fine = true;
+        S.accendi.esito = 'Non riesco a mandare la richiesta: controlla internet. In alternativa scrivi /live su Telegram.';
+      }
+    });
+  });
+
+  function sendSuspend(forza) {
+    const id = randId();
+    S.sospendi = { id, inizio: nowSec(), fine: false, risposta: '' };
+    S.accendi = null; S.spegni = null;
+    render(); scheduleNextPoll(true);
+    sendCmd(`${arg}-comandi`, `${forza ? 'sospendi-forza' : 'sospendi'} ${id}`, () => {
+      if (S.sospendi && S.sospendi.id === id && !S.sospendi.fine) {
+        S.sospendi.fine = true;
+        S.sospendi.esito = 'Non riesco a mandare la richiesta: controlla internet.';
+      }
+    });
+  }
+
+  function sendShutdown(forza) {
+    const id = randId();
+    S.spegni = { id, inizio: nowSec(), fine: false, risposta: '', confermaLocale: false };
+    S.accendi = null; S.sospendi = null;
+    render(); scheduleNextPoll(true);
+    sendCmd(`${arg}-comandi`, `${forza ? 'spegni-forza' : 'spegni'} ${id}`, () => {
+      if (S.spegni && S.spegni.id === id && !S.spegni.fine) {
+        S.spegni.fine = true;
+        S.spegni.esito = 'Non riesco a mandare la richiesta: controlla internet.';
+      }
+    });
+  }
+
+  $('sospendiBtn').addEventListener('click', () => sendSuspend(false));
+  $('spegniBtn').addEventListener('click', () => {
+    S.spegni = { confermaLocale: true, fine: false };
+    S.accendi = null; S.sospendi = null;
+    render();
+  });
+
+  $('siBtn').addEventListener('click', () => {
+    if (S.spegni && !S.spegni.fine) {
+      if (S.spegni.confermaLocale) sendShutdown(false); else sendShutdown(true);
+    } else {
+      sendSuspend(true);
+    }
+  });
+
+  $('noBtn').addEventListener('click', () => {
+    if (S.spegni && !S.spegni.fine) {
+      S.spegni.fine = true; S.spegni.confermaLocale = false; S.spegni.conferma = null;
+      S.spegni.esito = 'Ok, il fisso resta acceso.';
+    } else if (S.sospendi) {
+      S.sospendi.fine = true; S.sospendi.conferma = null;
+      S.sospendi.esito = 'Ok, il fisso resta acceso.';
+    }
+    render();
+  });
+
+  function sendMonitor(azione) {
+    const id = randId();
+    S.monitor = { id, azione, inizio: nowSec(), fine: false, risposta: '' };
+    render(); scheduleNextPoll(true);
+    sendCmd(`${arg}-comandi`, `monitor-${azione} ${id}`, () => {
+      if (S.monitor && S.monitor.id === id && !S.monitor.fine) {
+        S.monitor.fine = true;
+        S.monitor.esito = 'Non riesco a mandare la richiesta al monitor: controlla internet.';
+      }
+    });
+  }
+
+  $('accMonBtn').addEventListener('click', () => sendMonitor('accendi'));
+  $('speMonBtn').addEventListener('click', () => sendMonitor('spegni'));
+
+  $('parsecBtn').addEventListener('click', () => {
+    const id = randId();
+    S.parsec = { id, inizio: nowSec(), fine: false, risposta: '' };
+    render(); scheduleNextPoll(true);
+    sendCmd(`${arg}-comandi`, `parsec-avvia ${id}`, () => {
+      if (S.parsec && S.parsec.id === id && !S.parsec.fine) {
+        S.parsec.fine = true;
+        S.parsec.esito = 'Non riesco a mandare la richiesta per Parsec: controlla internet.';
+      }
+    });
+  });
+
+  saveCodeBtn.addEventListener('click', () => {
+    const c = extractCode(codeInput.value);
+    if (!c) {
+      setupErr.textContent = 'Codice non valido: incolla il link completo ricevuto su Telegram.';
+      setupErr.classList.remove('hidden');
+      return;
+    }
+    setupErr.classList.add('hidden');
+    localStorage.setItem(STORAGE_KEY, c);
+    startApp(c);
+  });
+
+  $('resetCodeBtn').addEventListener('click', () => {
+    if (!confirm('Vuoi cambiare il codice di collegamento del telecomando?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    if (es) { try { es.close(); } catch {} es = null; }
+    if (pollTimer) clearTimeout(pollTimer);
+    arg = '';
+    mainApp.classList.add('hidden');
+    setupCard.classList.remove('hidden');
+    codeInput.value = '';
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!arg || document.visibilityState !== 'visible') return;
+    pollNow();
+    if (!es || es.readyState === EventSource.CLOSED) startStream();
+  });
+  window.addEventListener('focus', () => {
+    if (!arg) return;
+    pollNow();
+    if (!es || es.readyState === EventSource.CLOSED) startStream();
+  });
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBanner.classList.remove('hidden');
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch {}
+    deferredPrompt = null;
+    installBanner.classList.add('hidden');
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    installBanner.classList.add('hidden');
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const initial = loadCode();
+  if (initial) startApp(initial);
+  else setupCard.classList.remove('hidden');
+})();
+</script>
+</body>
+</html>
