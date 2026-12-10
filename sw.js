@@ -1,4 +1,4 @@
-const CACHE = 'telecomando-v1';
+const CACHE = 'telecomando-v2';
 const ASSETS = [
   './',
   './index.html',

@@ -320,6 +320,11 @@
       <span>Apri / riavvia Parsec</span>
     </button>
 
+    <button id="antigravityBtn" class="xs mt-10">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <span>Avvia Antigravity</span>
+    </button>
+
     <div id="installBanner" class="install-banner hidden">
       <span>Aggiungi il telecomando alla schermata Home come app.</span>
       <button id="installBtn" class="primary">Installa</button>
@@ -363,7 +368,8 @@
     accendi: null, sospendi: null, spegni: null,
     ultimoOff: null,
     mon: null, monVisto: 0, monitor: null, monChiesto: false,
-    parsec: null
+    parsec: null,
+    antigravity: null
   };
 
   function nowSec() { return Math.floor(Date.now() / 1000); }
@@ -497,6 +503,10 @@
     if (mm && S.parsec && !S.parsec.fine && mm[1] === S.parsec.id) {
       S.parsec.risposta = mm[2];
     }
+    mm = testo.match(/^antigravity (\w+) (.+)$/);
+    if (mm && S.antigravity && !S.antigravity.fine && mm[1] === S.antigravity.id) {
+      S.antigravity.risposta = mm[2];
+    }
   }
 
   async function sendCmd(topic, testo, onFail) {
@@ -562,7 +572,8 @@
       (S.sospendi && !S.sospendi.fine) ||
       (S.spegni && !S.spegni.fine) ||
       (S.monitor && !S.monitor.fine) ||
-      (S.parsec && !S.parsec.fine)
+      (S.parsec && !S.parsec.fine) ||
+      (S.antigravity && !S.antigravity.fine)
     );
   }
 
@@ -644,6 +655,16 @@
       else if (ora - K.inizio > 30) { K.fine = true; K.esito = 'Il fisso non ha risposto. Riprova tra qualche secondo.'; }
     }
 
+    const G = S.antigravity;
+    if (G && !G.fine) {
+      const arisp = String(G.risposta || '');
+      if (arisp === 'aperto') { G.fine = true; G.esito = 'Antigravity avviato sul fisso: tra pochi secondi puoi collegarti da remoto.'; }
+      else if (arisp === 'gia-aperto') { G.fine = true; G.esito = 'Antigravity è già aperto sul fisso: puoi collegarti.'; }
+      else if (arisp === 'vecchio') { G.fine = true; G.esito = 'Richiesta scaduta: riprova.'; }
+      else if (arisp.startsWith('errore')) { G.fine = true; G.esito = `Non sono riuscito ad avviare Antigravity (${arisp}).`; }
+      else if (ora - G.inizio > 30) { G.fine = true; G.esito = 'Il fisso non ha risposto. Riprova tra qualche secondo.'; }
+    }
+
     let col = 'var(--gray)';
     if (ignoto) {
       $('statoText').textContent = 'Stato sconosciuto';
@@ -666,7 +687,7 @@
     $('dot').style.background = col;
     $('halo').style.background = col;
 
-    for (const o of [A, Z, Poff, M, K]) {
+    for (const o of [A, Z, Poff, M, K, G]) {
       if (o && o.fine && !o.fineAlle) o.fineAlle = ora;
     }
     let testo = '';
@@ -706,11 +727,18 @@
     } else if (K && !K.fine) {
       aspetta = true;
       testo = 'Avvio o riavvio Parsec sul fisso...';
-    } else if (Poff && Poff.esito && ora - Poff.fineAlle < 120) testo = Poff.esito;
-    else if (Z && Z.esito && ora - Z.fineAlle < 120) testo = Z.esito;
-    else if (A && A.esito && ora - A.fineAlle < 120) testo = A.esito;
-    else if (M && M.esito && ora - M.fineAlle < 120) testo = M.esito;
-    else if (K && K.esito && ora - K.fineAlle < 120) testo = K.esito;
+    } else if (G && !G.fine) {
+      aspetta = true;
+      testo = 'Avvio Antigravity sul fisso...';
+    } else {
+      let ultimoEsito = null;
+      for (const o of [A, Z, Poff, M, K, G]) {
+        if (o && o.esito && o.fineAlle && (ora - o.fineAlle < 120)) {
+          if (!ultimoEsito || o.fineAlle >= ultimoEsito.fineAlle) ultimoEsito = o;
+        }
+      }
+      if (ultimoEsito) testo = ultimoEsito.esito;
+    }
 
     $('avvisoBox').classList.toggle('hidden', !testo);
     $('avvisoBox').classList.toggle('warn', conferma);
@@ -734,6 +762,7 @@
     $('accMonBtn').disabled = occupato || !pcAcceso || S.mon === 'acceso';
     $('speMonBtn').disabled = occupato || !pcAcceso || S.mon === 'spento';
     $('parsecBtn').disabled = occupato || !pcAcceso;
+    $('antigravityBtn').disabled = occupato || !pcAcceso;
 
     if (netErr && netRead) $('piedeText').textContent = 'Connessione assente: riprovo da solo...';
     else if (S.pcVisto) $('piedeText').textContent = `Ultima notizia dal telefono di casa: ${formatHHMM(S.pcVisto)}`;
@@ -838,6 +867,18 @@
       if (S.parsec && S.parsec.id === id && !S.parsec.fine) {
         S.parsec.fine = true;
         S.parsec.esito = 'Non riesco a mandare la richiesta per Parsec: controlla internet.';
+      }
+    });
+  });
+
+  $('antigravityBtn').addEventListener('click', () => {
+    const id = randId();
+    S.antigravity = { id, inizio: nowSec(), fine: false, risposta: '' };
+    render(); scheduleNextPoll(true);
+    sendCmd(`${arg}-comandi`, `antigravity-avvia ${id}`, () => {
+      if (S.antigravity && S.antigravity.id === id && !S.antigravity.fine) {
+        S.antigravity.fine = true;
+        S.antigravity.esito = 'Non riesco a mandare la richiesta per Antigravity: controlla internet.';
       }
     });
   });
